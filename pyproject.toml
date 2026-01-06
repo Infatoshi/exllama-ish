@@ -41,9 +41,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Infatoshi/exllamav4"
-Documentation = "https://github.com/Infatoshi/exllamav4"
-Repository = "https://github.com/Infatoshi/exllamav4"
+Homepage = "https://github.com/Infatoshi/exllama-ish"
+Documentation = "https://github.com/Infatoshi/exllama-ish"
+Repository = "https://github.com/Infatoshi/exllama-ish"
 
 [tool.setuptools.packages.find]
 where = ["."]
