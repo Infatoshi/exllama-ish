@@ -1,0 +1,56 @@
+"""Test generation with tokenizer"""
+import mlx.core as mx
+import sys
+sys.path.insert(0, 'python')
+from simple_model import SimpleModel
+from pathlib import Path
+
+path = Path("./models/Qwen2.5-0.5B")
+
+# Load model
+print("Loading model...")
+model = SimpleModel.from_pretrained(str(path))
+
+# Load tokenizer
+from transformers import AutoTokenizer
+tokenizer = AutoTokenizer.from_pretrained(str(path), trust_remote_code=True)
+
+# Use chat template for instruct model
+messages = [{"role": "user", "content": "What is the capital of France?"}]
+prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+print(f"\nFormatted prompt:\n{prompt}\n")
+
+# Encode
+input_ids = tokenizer.encode(prompt, return_tensors="np")
+input_ids = mx.array(input_ids)
+print(f"Input tokens: {len(input_ids[0])}")
+
+# Generate WITHOUT cache (slower but simpler)
+print("\nGenerating (no cache)...")
+all_ids = input_ids[0].tolist()
+generated = []
+
+for i in range(50):
+    # Run full sequence each time
+    full_input = mx.array([all_ids])
+    logits, _ = model(full_input, cache=None)
+    next_logits = logits[:, -1, :]
+
+    # Greedy for debugging
+    next_token = mx.argmax(next_logits, axis=-1)
+    token_id = next_token.item()
+
+    print(f"  {i}: {token_id} = '{tokenizer.decode([token_id])}'")
+
+    generated.append(token_id)
+    all_ids.append(token_id)
+
+    # Check for stop
+    if token_id == tokenizer.eos_token_id:
+        break
+    if token_id in [151645, 151643]:  # Qwen special tokens
+        break
+
+    mx.eval(next_logits)
+
+print(f"\nOutput:\n{tokenizer.decode(generated, skip_special_tokens=True)}")
